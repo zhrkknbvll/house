@@ -34,7 +34,6 @@ class Property(models.Model):
 
     seller = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='properties')
 
-    # Поля для перевода (title/description)
     title = models.CharField(max_length=200)
     description = models.TextField()
 
