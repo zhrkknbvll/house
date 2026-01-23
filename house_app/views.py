@@ -1,30 +1,54 @@
-from rest_framework import viewsets, filters
+from rest_framework import viewsets, filters, status
+from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
-from .models import Property, Review, UserProfile
+from .models import UserProfile, Property, Review, Favorite
 from .serializers import (
-    PropertyListSerializer, PropertyDetailSerializer,
-    ReviewSerializer, UserProfileSerializer
+    UserProfileSerializer, PropertyListSerializer,
+    PropertyDetailSerializer, ReviewSerializer, FavoriteSerializer
 )
+from rest_framework.pagination import PageNumberPagination
+
+
+class PropertyPagination(PageNumberPagination):
+    page_size = 9
+    page_size_query_param = 'page_size'
+    max_page_size = 100
 
 
 class PropertyViewSet(viewsets.ModelViewSet):
-    queryset = Property.objects.all()
+    queryset = Property.objects.all().select_related('seller').prefetch_related('images', 'reviews')
+    pagination_class = PropertyPagination
+
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['property_type', 'city', 'rooms', 'price']  
-    search_fields = ['title', 'address', 'description']  
-    ordering_fields = ['price', 'created_date']  
+    filterset_fields = ['property_type', 'city', 'rooms', 'has_documents']  # Фильтрация
+    search_fields = ['title', 'address', 'description']  # Поиск
+    ordering_fields = ['price', 'created_date']  # Сортировка
 
     def get_serializer_class(self):
         if self.action == 'list':
             return PropertyListSerializer
         return PropertyDetailSerializer
 
+    def perform_create(self, serializer):
+        serializer.save(seller=self.request.user)
+
 
 class ReviewViewSet(viewsets.ModelViewSet):
     queryset = Review.objects.all()
     serializer_class = ReviewSerializer
 
+    def perform_create(self, serializer):
+        serializer.save(author=self.request.user)
 
-class UserProfileViewSet(viewsets.ReadOnlyModelViewSet):
+
+class UserProfileViewSet(viewsets.ModelViewSet):
     queryset = UserProfile.objects.all()
     serializer_class = UserProfileSerializer
+
+
+class FavoriteViewSet(viewsets.ModelViewSet):
+    queryset = Favorite.objects.all()
+    serializer_class = FavoriteSerializer
+
+    def get_queryset(self):
+        return Favorite.objects.filter(user=self.request.user)
