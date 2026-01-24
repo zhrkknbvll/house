@@ -7,7 +7,8 @@ from .serializers import (
     PropertyDetailSerializer, ReviewSerializer, FavoriteSerializer
 )
 from rest_framework.pagination import PageNumberPagination
-
+from rest_framework.permissions import IsAuthenticated
+from .permissions import IsOwnerOrReadOnly,IsReviewAuthor
 
 class PropertyPagination(PageNumberPagination):
     page_size = 9
@@ -18,6 +19,7 @@ class PropertyPagination(PageNumberPagination):
 class PropertyViewSet(viewsets.ModelViewSet):
     queryset = Property.objects.all().select_related('seller').prefetch_related('images', 'reviews')
     pagination_class = PropertyPagination
+    permission_classes = [IsOwnerOrReadOnly]
 
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['property_type', 'city', 'rooms', 'has_documents']  # Фильтрация
@@ -36,6 +38,8 @@ class PropertyViewSet(viewsets.ModelViewSet):
 class ReviewViewSet(viewsets.ModelViewSet):
     queryset = Review.objects.all()
     serializer_class = ReviewSerializer
+    permission_classes = [IsReviewAuthor]
+
 
     def perform_create(self, serializer):
         serializer.save(author=self.request.user)
@@ -45,10 +49,11 @@ class UserProfileViewSet(viewsets.ModelViewSet):
     queryset = UserProfile.objects.all()
     serializer_class = UserProfileSerializer
 
-
 class FavoriteViewSet(viewsets.ModelViewSet):
     queryset = Favorite.objects.all()
     serializer_class = FavoriteSerializer
+    permission_classes = [IsAuthenticated]
+
 
     def get_queryset(self):
         return Favorite.objects.filter(user=self.request.user)
