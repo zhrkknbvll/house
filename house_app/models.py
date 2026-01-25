@@ -39,16 +39,13 @@ class Property(models.Model):
 
     property_type = models.CharField(max_length=20, choices=TYPES)
     price = models.PositiveIntegerField()
-    area = models.DecimalField(max_digits=10, decimal_places=2)  # Площадь
+    area = models.DecimalField(max_digits=10, decimal_places=2)
     rooms = models.PositiveSmallIntegerField(null=True, blank=True)
     floor = models.IntegerField(null=True, blank=True)
     total_floors = models.IntegerField(null=True, blank=True)
-
-    # География
-    region = models.CharField(max_length=100)  # Например: Чуйская обл.
+    region = models.CharField(max_length=100)
     city = models.CharField(max_length=100)
     address = models.CharField(max_length=255)
-
     condition = models.CharField(max_length=100, null=True, blank=True)
     has_documents = models.BooleanField(default=True, verbose_name="Юридические документы")
 
